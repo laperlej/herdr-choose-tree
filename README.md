@@ -1,5 +1,7 @@
 # herdr-choose-tree
 
+![showcase](https://github.com/user-attachments/assets/c251cd7f-a7ef-4ad6-9b08-d39a43985c5a)
+
 herdr-choose-tree is a plugin for [herdr](https://herdr.dev) that allows users to quickly switch between workspaces, tabs and panes.
 
 It is the herdr version of [zellij-choose-tree](https://github.com/laperlej/zellij-choose-tree), and like it, it follows tmux's [choose-tree](https://man7.org/linux/man-pages/man1/tmux.1.html#WINDOWS_AND_PANES), accessible with `Ctrl+b s` by default: a workspace in herdr is a session in tmux, a tab is a window.
