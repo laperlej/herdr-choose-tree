@@ -1,0 +1,95 @@
+name: Publish new release
+
+on:
+  release:
+    types: [published]
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # scripts/install.sh downloads v<manifest version>, so a tag that disagrees with the
+  # manifest would publish binaries nobody can install.
+  versions:
+    name: Check versions
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag matches herdr-plugin.toml and Cargo.toml
+        run: |
+          grab() { sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -n 1; }
+          for file in herdr-plugin.toml Cargo.toml; do
+            found="v$(grab "$file")"
+            echo "$file: $found, tag: $GITHUB_REF_NAME"
+            [ "$found" = "$GITHUB_REF_NAME" ] || { echo "version mismatch in $file" >&2; exit 1; }
+          done
+
+  build:
+    name: Build ${{ matrix.asset }}
+    needs: versions
+    if: ${{ !cancelled() && needs.versions.result != 'failure' }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Asset names are what scripts/install.sh asks for; keep the two in step.
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+            asset: herdr-choose-tree-linux-x86_64
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+            asset: herdr-choose-tree-linux-aarch64
+          - target: x86_64-apple-darwin
+            runner: macos-latest
+            asset: herdr-choose-tree-macos-x86_64
+          - target: aarch64-apple-darwin
+            runner: macos-latest
+            asset: herdr-choose-tree-macos-aarch64
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install ${{ matrix.target }}
+        run: rustup target add ${{ matrix.target }}
+      - name: Test
+        run: cargo test --locked
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Stage asset
+        run: |
+          mkdir -p dist
+          cp target/${{ matrix.target }}/release/herdr-choose-tree dist/${{ matrix.asset }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+
+  publish:
+    name: Attach to release
+    needs: build
+    # Without this, a workflow_dispatch run skips the job (versions is skipped upstream)
+    # and the checksum step is never exercised before a real release.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum herdr-choose-tree-* > SHA256SUMS
+          cat SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 4
+      - name: Release
+        uses: softprops/action-gh-release@v3
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: dist/*

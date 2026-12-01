@@ -1,0 +1,25 @@
+id = "herdr-choose-tree"
+name = "Choose Tree"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Pick a workspace, tab or pane from a tree with live previews, like tmux choose-tree"
+platforms = ["linux", "macos"]
+
+# Downloads this version's prebuilt binary into bin/, or builds it with cargo.
+[[build]]
+command = ["sh", "scripts/install.sh"]
+
+[[actions]]
+id = "open"
+title = "Open choose-tree"
+description = "Pick a workspace, tab or pane to switch to"
+contexts = ["global"]
+command = ["bin/herdr-choose-tree", "--open"]
+
+[[panes]]
+id = "tree"
+title = "Choose Tree"
+placement = "popup"
+width = "90%"
+height = "90%"
+command = ["bin/herdr-choose-tree"]

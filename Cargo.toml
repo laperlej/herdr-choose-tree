@@ -1,0 +1,19 @@
+[package]
+name = "herdr-choose-tree"
+version = "0.1.0"
+edition = "2021"
+description = "Herdr plugin to pick a workspace, tab or pane from a tree, like tmux choose-tree"
+license = "MIT"
+repository = "https://github.com/laperlej/herdr-choose-tree"
+
+[dependencies]
+ansi-to-tui = "9.0.0"
+ratatui = "0.30.2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "1.2"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
