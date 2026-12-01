@@ -139,7 +139,11 @@ fn enter_terminal() -> Result<Screen, String> {
 
 fn leave_terminal(terminal: &mut Screen) {
     let _ = disable_raw_mode();
-    let _ = execute!(terminal.backend_mut(), DisableMouseCapture, LeaveAlternateScreen);
+    let _ = execute!(
+        terminal.backend_mut(),
+        DisableMouseCapture,
+        LeaveAlternateScreen
+    );
     let _ = terminal.show_cursor();
 }
 
